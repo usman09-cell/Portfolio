@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Muhammad Usman Rasuli — Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --gold:#c9a84c;--gold-light:#e8c97a;--gold-dim:rgba(201,168,76,.13);
+  --gold-border:rgba(201,168,76,.25);--cream:#f5f0e8;
+  --cream-dim:rgba(245,240,232,.55);--deep:#080604;--nav-h:70px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--deep);color:var(--cream);font-family:'Jost',sans-serif;font-weight:300;min-height:100vh;overflow-x:hidden;}
+
+/* THREE.JS CANVAS */
+#three-canvas{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;height:var(--nav-h);z-index:200;
+  display:flex;align-items:center;justify-content:space-between;padding:0 5vw;
+  background:rgba(8,6,4,.85);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--gold-border);
+}
+.nav-logo{
+  font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:400;
+  color:var(--gold);cursor:pointer;letter-spacing:.1em;flex-shrink:0;
+}
+.nav-links{display:flex;gap:clamp(10px,2vw,32px);list-style:none;align-items:center;}
+.nav-links a{
+  font-size:.58rem;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--cream-dim);cursor:pointer;text-decoration:none;
+  transition:color .3s;white-space:nowrap;position:relative;padding-bottom:3px;
+}
+.nav-links a::after{content:'';position:absolute;bottom:0;left:0;right:100%;height:1px;background:var(--gold);transition:right .35s;}
+.nav-links a:hover,.nav-links a.active{color:var(--gold);}
+.nav-links a:hover::after,.nav-links a.active::after{right:0;}
+.hbg{display:none;flex-direction:column;gap:5px;background:none;border:none;cursor:pointer;padding:6px;z-index:300;}
+.hbg span{display:block;width:24px;height:1px;background:var(--gold);transition:all .3s;}
+.hbg.open span:nth-child(1){transform:translateY(6px) rotate(45deg);}
+.hbg.open span:nth-child(2){opacity:0;}
+.hbg.open span:nth-child(3){transform:translateY(-6px) rotate(-45deg);}
+.mob-menu{display:none;position:fixed;inset:0;background:rgba(8,6,4,.97);z-index:250;flex-direction:column;align-items:center;justify-content:center;gap:28px;backdrop-filter:blur(24px);}
+.mob-menu.open{display:flex;}
+.mob-menu a{font-family:'Cormorant Garamond',serif;font-size:2.3rem;font-weight:300;color:var(--cream);cursor:pointer;text-decoration:none;transition:color .3s;}
+.mob-menu a:hover,.mob-menu a.active{color:var(--gold);}
+
+/* PAGES */
+main{position:relative;z-index:10;min-height:100vh;padding-top:var(--nav-h);}
+.page{display:none;}
+.page.active{display:block;animation:pageIn .6s ease;}
+@keyframes pageIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+
+/* COMMON */
+.display{font-family:'Cormorant Garamond',serif;font-weight:300;line-height:.92;letter-spacing:-.01em;}
+.display em{color:var(--gold);font-style:italic;}
+.eyebrow{font-size:.56rem;letter-spacing:.38em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:12px;}
+.eyebrow::before{content:'';width:20px;height:1px;background:var(--gold);flex-shrink:0;}
+.gold-rule{width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.22;border:none;}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 32px;font-family:'Jost',sans-serif;font-size:.58rem;font-weight:500;letter-spacing:.24em;text-transform:uppercase;cursor:pointer;border:none;transition:all .3s;text-decoration:none;}
+.btn-gold{background:var(--gold);color:var(--deep);}
+.btn-gold:hover{background:var(--gold-light);}
+.btn-ghost{background:transparent;border:1px solid var(--gold-border);color:var(--gold);}
+.btn-ghost:hover{background:var(--gold-dim);border-color:var(--gold);}
+
+/* GLASS CARD */
+.card{
+  background:rgba(255,255,255,.025);
+  border:1px solid var(--gold-border);
+  backdrop-filter:blur(16px);
+  transition:transform .4s,box-shadow .4s,border-color .4s;
+  position:relative;overflow:hidden;
+}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:0;transition:opacity .4s;}
+.card:hover{transform:translateY(-7px) scale(1.01);box-shadow:0 32px 70px rgba(0,0,0,.55),0 0 40px rgba(201,168,76,.08);border-color:rgba(201,168,76,.45);}
+.card:hover::before{opacity:1;}
+
+/* 3D CARD TILT */
+.tilt-card{transform-style:preserve-3d;transition:transform .15s ease-out;}
+
+footer{position:relative;z-index:10;border-top:1px solid var(--gold-border);padding:22px 5vw;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+.f-copy{font-size:.55rem;letter-spacing:.12em;color:rgba(245,240,232,.22);}
+.f-logo{font-family:'Cormorant Garamond',serif;font-size:1.1rem;color:var(--gold);opacity:.35;}
+
+/* ═══ HOME ═══ */
+.hero{
+  min-height:calc(100vh - var(--nav-h));
+  display:flex;flex-direction:column;justify-content:center;
+  padding:0 5vw;position:relative;
+}
+.hero-name{font-size:clamp(3rem,10vw,9.5rem);margin-bottom:clamp(10px,1.5vw,18px);}
+.hero-sub{font-size:clamp(.7rem,1.4vw,.88rem);letter-spacing:.16em;text-transform:uppercase;color:var(--cream-dim);margin-bottom:clamp(10px,1.5vw,16px);}
+.hero-loc{display:flex;align-items:center;gap:10px;font-size:.64rem;letter-spacing:.14em;color:rgba(245,240,232,.34);margin-bottom:clamp(28px,4.5vw,48px);}
+.hero-loc::before{content:'';width:24px;height:1px;background:var(--gold);}
+.hero-btns{display:flex;flex-wrap:wrap;gap:12px;}
+
+/* animated entry */
+.hero-name,.hero-sub,.hero-loc,.hero-btns,.eyebrow-hero{opacity:0;transform:translateY(40px);}
+.hero-name{animation:slideUp .9s ease .2s forwards;}
+.eyebrow-hero{animation:slideUp .9s ease 0s forwards;}
+.hero-sub{animation:slideUp .9s ease .4s forwards;}
+.hero-loc{animation:slideUp .9s ease .55s forwards;}
+.hero-btns{animation:slideUp .9s ease .7s forwards;}
+@keyframes slideUp{to{opacity:1;transform:none}}
+
+.scroll-hint{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;opacity:.35;}
+.scroll-hint span{font-size:.44rem;letter-spacing:.3em;text-transform:uppercase;}
+.scroll-line{width:1px;height:38px;background:linear-gradient(to bottom,var(--gold),transparent);animation:spulse 2s ease infinite;}
+@keyframes spulse{0%,100%{opacity:.3}50%{opacity:1}}
+
+.stats-strip{display:grid;grid-template-columns:repeat(3,1fr);background:rgba(201,168,76,.02);border-top:1px solid var(--gold-border);border-bottom:1px solid var(--gold-border);}
+.stat-item{padding:clamp(18px,3.2vw,32px) clamp(12px,2vw,32px);text-align:center;border-right:1px solid var(--gold-border);}
+.stat-item:last-child{border-right:none;}
+.stat-num{font-family:'Cormorant Garamond',serif;font-size:clamp(1.8rem,4vw,3.2rem);font-weight:300;color:var(--gold);line-height:1;margin-bottom:5px;}
+.stat-label{font-size:.52rem;letter-spacing:.18em;text-transform:uppercase;color:var(--cream-dim);}
+.quick-grid{padding:clamp(40px,6.5vw,76px) 5vw;display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:16px;}
+.quick-card{padding:clamp(24px,3.2vw,36px) clamp(18px,2.5vw,28px);cursor:pointer;color:var(--cream);text-decoration:none;}
+.qicon{font-size:1.6rem;margin-bottom:12px;}
+.qtitle{font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:300;margin-bottom:8px;}
+.qdesc{font-size:.67rem;color:var(--cream-dim);line-height:1.7;}
+.qarr{display:inline-block;margin-top:12px;font-size:.54rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);}
+
+/* ═══ PROFILE ═══ */
+.profile-layout{display:grid;grid-template-columns:1fr 1fr;gap:clamp(26px,4.5vw,60px);padding:clamp(40px,6.5vw,76px) 5vw;align-items:start;}
+.ptext p{font-size:.8rem;line-height:1.9;color:var(--cream-dim);margin-bottom:18px;}
+.quote-block{border-left:2px solid var(--gold);padding:15px 20px;background:var(--gold-dim);margin-top:28px;}
+.quote-block p{font-family:'Cormorant Garamond',serif;font-size:clamp(.92rem,1.7vw,1.1rem);font-style:italic;color:var(--gold-light);line-height:1.6;margin:0;}
+.quote-block cite{display:block;margin-top:7px;font-size:.54rem;letter-spacing:.2em;text-transform:uppercase;color:var(--cream-dim);font-style:normal;}
+.info-card{padding:clamp(24px,3.5vw,40px);}
+.monogram{font-family:'Cormorant Garamond',serif;font-size:clamp(3.5rem,7vw,7rem);font-weight:300;color:var(--gold);opacity:.1;line-height:1;margin-bottom:16px;}
+.info-row{border-bottom:1px solid var(--gold-border);padding:11px 0;display:flex;flex-direction:column;gap:3px;}
+.info-row:last-of-type{border-bottom:none;}
+.info-label{font-size:.47rem;letter-spacing:.25em;text-transform:uppercase;color:var(--gold);opacity:.8;}
+.info-val{font-size:.77rem;color:rgba(245,240,232,.75);}
+.values-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin-top:32px;}
+.val-card{padding:26px 20px;}
+.val-icon{font-size:1.4rem;margin-bottom:11px;}
+.val-title{font-family:'Cormorant Garamond',serif;font-size:1.12rem;margin-bottom:6px;}
+.val-text{font-size:.67rem;color:var(--cream-dim);line-height:1.7;}
+
+/* ═══ EDUCATION ═══ */
+.timeline{position:relative;max-width:800px;margin:clamp(32px,5vw,50px) auto 0;}
+.timeline::before{content:'';position:absolute;left:0;top:12px;bottom:12px;width:1px;background:linear-gradient(to bottom,transparent,var(--gold),var(--gold),transparent);opacity:.25;}
+.tl-item{position:relative;padding-left:clamp(26px,4vw,48px);margin-bottom:clamp(28px,4.5vw,46px);}
+.tl-item:last-child{margin-bottom:0;}
+.tl-dot{position:absolute;left:-5px;top:14px;width:11px;height:11px;background:var(--deep);border:1.5px solid var(--gold);border-radius:50%;}
+.tl-year{font-size:.5rem;letter-spacing:.25em;text-transform:uppercase;color:var(--gold);margin-bottom:9px;}
+.tl-card{padding:clamp(20px,3.2vw,32px) clamp(18px,2.8vw,28px);}
+.tl-cat{font-size:.47rem;letter-spacing:.27em;text-transform:uppercase;color:var(--gold);opacity:.7;margin-bottom:7px;}
+.tl-title{font-family:'Cormorant Garamond',serif;font-size:clamp(1.25rem,2.6vw,1.7rem);font-weight:300;margin-bottom:4px;}
+.tl-meta{font-size:.59rem;color:rgba(245,240,232,.36);letter-spacing:.1em;margin-bottom:13px;}
+.tl-desc{font-size:.73rem;line-height:1.85;color:var(--cream-dim);margin-bottom:11px;}
+.tl-bullets{list-style:none;}
+.tl-bullets li{font-size:.69rem;color:rgba(245,240,232,.5);padding:4px 0 4px 15px;position:relative;line-height:1.6;}
+.tl-bullets li::before{content:'◆';position:absolute;left:0;color:var(--gold);font-size:.34rem;top:9px;}
+
+/* ═══ SKILLS ═══ */
+.core-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(115px,15vw,160px),1fr));gap:clamp(10px,1.6vw,16px);margin-top:32px;}
+.core-chip{display:flex;flex-direction:column;align-items:center;padding:clamp(18px,2.8vw,28px) 10px;text-align:center;gap:9px;cursor:default;}
+.core-chip:hover{transform:translateY(-5px);box-shadow:0 16px 35px rgba(0,0,0,.4),0 0 16px rgba(201,168,76,.08);border-color:rgba(201,168,76,.5);}
+.chip-icon{width:clamp(42px,6.5vw,58px);height:clamp(42px,6.5vw,58px);display:flex;align-items:center;justify-content:center;font-size:clamp(1.1rem,2.2vw,1.5rem);border:1px solid var(--gold-border);border-radius:50%;background:var(--gold-dim);transition:all .35s;}
+.core-chip:hover .chip-icon{border-color:var(--gold);box-shadow:0 0 14px rgba(201,168,76,.2);}
+.chip-label{font-size:.56rem;letter-spacing:.12em;text-transform:uppercase;color:var(--cream-dim);}
+.bars-section{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,50px);}
+.bars-col h3{font-family:'Cormorant Garamond',serif;font-size:clamp(1.3rem,2.5vw,1.9rem);font-weight:300;margin-bottom:22px;}
+.bars-col h3 em{color:var(--gold);font-style:italic;}
+.sbar-row{margin-bottom:18px;}
+.sbar-header{display:flex;justify-content:space-between;font-size:.59rem;letter-spacing:.11em;color:var(--cream-dim);margin-bottom:6px;}
+.sbar-track{height:1.5px;background:rgba(255,255,255,.07);overflow:hidden;}
+.sbar-fill{height:100%;background:linear-gradient(90deg,#7a5c18,var(--gold-light));transform:scaleX(0);transform-origin:left;transition:transform 1.2s cubic-bezier(.4,0,.2,1);}
+.sbar-fill.grow{transform:scaleX(1);}
+.lang-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(145px,19vw,210px),1fr));gap:clamp(12px,1.8vw,18px);margin-top:32px;}
+.lang-card{padding:clamp(22px,3.2vw,34px) clamp(16px,2.2vw,24px);text-align:center;}
+.lang-flag{font-size:clamp(1.7rem,3.2vw,2.4rem);margin-bottom:11px;}
+.lang-name{font-family:'Cormorant Garamond',serif;font-size:clamp(1.05rem,2.1vw,1.45rem);font-weight:300;margin-bottom:5px;}
+.lang-badge{display:inline-block;padding:3px 11px;border:1px solid var(--gold-border);font-size:.45rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:5px;}
+.lang-sub{font-size:.58rem;color:rgba(245,240,232,.34);}
+.lang-dots{display:flex;justify-content:center;gap:4px;margin-top:9px;}
+.lang-dots span{width:6px;height:6px;border-radius:50%;background:var(--gold-border);}
+.lang-dots span.on{background:var(--gold);}
+
+/* ═══ AVAILABILITY ═══ */
+.avail-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(195px,25vw,270px),1fr));gap:clamp(13px,2vw,20px);margin-top:36px;}
+.avail-card{padding:clamp(26px,3.8vw,40px) clamp(20px,2.8vw,30px);display:flex;flex-direction:column;gap:11px;}
+.avail-icon{width:clamp(46px,6.5vw,60px);height:clamp(46px,6.5vw,60px);display:flex;align-items:center;justify-content:center;font-size:clamp(1.3rem,2.5vw,1.8rem);border:1px solid var(--gold-border);border-radius:50%;background:var(--gold-dim);}
+.avail-title{font-family:'Cormorant Garamond',serif;font-size:clamp(1.15rem,2.2vw,1.55rem);font-weight:300;}
+.avail-badge{display:inline-block;padding:3px 11px;border:1px solid var(--gold-border);font-size:.44rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);width:fit-content;}
+.avail-desc{font-size:.7rem;color:var(--cream-dim);line-height:1.72;}
+.sched-table{width:100%;border-collapse:collapse;margin-top:32px;}
+.sched-table th{font-size:.48rem;letter-spacing:.21em;text-transform:uppercase;color:var(--gold);font-weight:400;padding:12px 13px;text-align:left;border-bottom:1px solid var(--gold-border);}
+.sched-table td{padding:12px 13px;font-size:.71rem;color:var(--cream-dim);border-bottom:1px solid rgba(201,168,76,.09);}
+.sched-table tr:last-child td{border-bottom:none;}
+.sched-table tr:hover td{background:rgba(201,168,76,.05);}
+.dy{display:inline-block;width:7px;height:7px;background:var(--gold);border-radius:50%;}
+.dm{display:inline-block;width:7px;height:7px;border:1px solid var(--gold);border-radius:50%;}
+.dn{display:inline-block;width:7px;height:7px;background:rgba(245,240,232,.13);border-radius:50%;}
+.cta-strip{margin:0 5vw clamp(40px,5.5vw,65px);padding:clamp(28px,4vw,46px);display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;}
+.cta-strip h3{font-family:'Cormorant Garamond',serif;font-size:clamp(1.35rem,2.8vw,2.1rem);font-weight:300;}
+.cta-strip h3 em{color:var(--gold);font-style:italic;}
+
+/* ═══ CONTACT ═══ */
+.contact-layout{display:grid;grid-template-columns:1fr 1fr;gap:clamp(26px,4.5vw,60px);padding:clamp(40px,6.5vw,76px) 5vw clamp(55px,7.5vw,85px);align-items:start;}
+.contact-intro{font-size:.79rem;color:var(--cream-dim);line-height:1.85;margin-bottom:32px;}
+.cinfo-list{display:flex;flex-direction:column;}
+.cinfo-item{display:flex;align-items:center;gap:clamp(11px,1.8vw,20px);padding:clamp(14px,2.2vw,22px) 0;border-bottom:1px solid var(--gold-border);text-decoration:none;color:var(--cream);transition:padding-left .3s;}
+.cinfo-item:last-child{border-bottom:none;}
+.cinfo-item:hover{padding-left:7px;}
+.cinfo-icon{width:clamp(38px,5vw,50px);height:clamp(38px,5vw,50px);display:flex;align-items:center;justify-content:center;font-size:clamp(.95rem,1.8vw,1.2rem);border:1px solid var(--gold-border);border-radius:50%;background:var(--gold-dim);flex-shrink:0;}
+.cinfo-label{font-size:.47rem;letter-spacing:.23em;text-transform:uppercase;color:var(--gold);margin-bottom:3px;}
+.cinfo-val{font-size:.75rem;color:rgba(245,240,232,.73);}
+.contact-form{padding:clamp(24px,3.5vw,40px);}
+.form-title{font-family:'Cormorant Garamond',serif;font-size:clamp(1.25rem,2.5vw,1.75rem);font-weight:300;margin-bottom:22px;}
+.form-title em{color:var(--gold);font-style:italic;}
+.form-group{margin-bottom:16px;}
+.form-group label{display:block;font-size:.48rem;letter-spacing:.21em;text-transform:uppercase;color:var(--gold);opacity:.8;margin-bottom:7px;}
+.form-group input,.form-group textarea,.form-group select{
+  width:100%;background:rgba(255,255,255,.04);border:1px solid var(--gold-border);
+  color:var(--cream);font-family:'Jost',sans-serif;font-size:.77rem;font-weight:300;
+  padding:11px 13px;outline:none;transition:border-color .3s,background .3s;border-radius:0;-webkit-appearance:none;
+}
+.form-group input::placeholder,.form-group textarea::placeholder{color:rgba(245,240,232,.2);}
+.form-group input:focus,.form-group textarea:focus,.form-group select:focus{border-color:var(--gold);background:rgba(201,168,76,.04);}
+.form-group select option{background:#1a1612;color:var(--cream);}
+.form-group textarea{resize:vertical;min-height:100px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.form-submit{width:100%;padding:13px;margin-top:5px;display:flex;align-items:center;justify-content:center;gap:8px;}
+.form-success{display:none;padding:16px;background:var(--gold-dim);border:1px solid var(--gold-border);text-align:center;margin-top:12px;}
+.form-success.show{display:block;}
+.form-success p{font-size:.71rem;color:var(--gold);}
+
+.page-hero{padding:clamp(50px,8.5vw,88px) 5vw clamp(34px,5vw,52px);max-width:720px;}
+.page-hero .display{font-size:clamp(2.7rem,7vw,6.2rem);margin-bottom:11px;}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .nav-links{display:none;}.hbg{display:flex;}
+  .profile-layout,.contact-layout,.bars-section{grid-template-columns:1fr;}
+  .form-row{grid-template-columns:1fr;}
+  .timeline::before,.tl-dot{display:none;}
+  .tl-item{padding-left:0;}
+}
+@media(max-width:520px){
+  :root{--nav-h:60px;}
+  .stats-strip{grid-template-columns:1fr;}
+  .stat-item{border-right:none;border-bottom:1px solid var(--gold-border);}
+  .stat-item:last-child{border-bottom:none;}
+  .sched-table th:nth-child(n+3),.sched-table td:nth-child(n+3){display:none;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="three-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <span class="nav-logo" onclick="go('home')">MUR</span>
+  <ul class="nav-links">
+    <li><a onclick="go('home')" data-p="home">Home</a></li>
+    <li><a onclick="go('profile')" data-p="profile">Profile</a></li>
+    <li><a onclick="go('education')" data-p="education">Education</a></li>
+    <li><a onclick="go('skills')" data-p="skills">Skills</a></li>
+    <li><a onclick="go('availability')" data-p="availability">Availability</a></li>
+    <li><a onclick="go('contact')" data-p="contact">Contact</a></li>
+  </ul>
+  <button class="hbg" id="hbg"><span></span><span></span><span></span></button>
+</nav>
+<div class="mob-menu" id="mobMenu">
+  <a onclick="go('home')">Home</a>
+  <a onclick="go('profile')">Profile</a>
+  <a onclick="go('education')">Education</a>
+  <a onclick="go('skills')">Skills</a>
+  <a onclick="go('availability')">Availability</a>
+  <a onclick="go('contact')">Contact</a>
+</div>
+
+<main>
+
+<!-- ═══ HOME ═══ -->
+<div class="page active" id="p-home">
+  <section class="hero">
+    <p class="eyebrow eyebrow-hero" style="margin-bottom:clamp(16px,3vw,30px)">Portfolio · Louisville, KY</p>
+    <h1 class="display hero-name">Muhammad<br><em>Usman</em><br>Rasuli</h1>
+    <p class="hero-sub">Reliable &amp; Diligent High School Student</p>
+    <p class="hero-loc">Seeking Part-Time Opportunities</p>
+    <div class="hero-btns">
+      <button onclick="go('contact')" class="btn btn-gold">Contact Me</button>
+      <button onclick="go('availability')" class="btn btn-ghost">Availability</button>
+    </div>
+    <div class="scroll-hint"><div class="scroll-line"></div><span>Explore</span></div>
+  </section>
+  <hr class="gold-rule">
+  <div class="stats-strip">
+    <div class="stat-item"><div class="stat-num">4</div><div class="stat-label">Languages Spoken</div></div>
+    <div class="stat-item"><div class="stat-num">2+</div><div class="stat-label">Years Volunteering</div></div>
+    <div class="stat-item"><div class="stat-num">11</div><div class="stat-label">Grade Level</div></div>
+  </div>
+  <div class="quick-grid">
+    <div class="quick-card card tilt-card" onclick="go('profile')"><div class="qicon">✦</div><div class="qtitle">My Profile</div><div class="qdesc">Learn about who I am, my values, and what drives me every day.</div><div class="qarr">View Profile →</div></div>
+    <div class="quick-card card tilt-card" onclick="go('education')"><div class="qicon">🎓</div><div class="qtitle">Education</div><div class="qdesc">Newcomer Academy, Louisville — class of 2028. Active &amp; dedicated student.</div><div class="qarr">View Education →</div></div>
+    <div class="quick-card card tilt-card" onclick="go('skills')"><div class="qicon">⚡</div><div class="qtitle">Skills</div><div class="qdesc">Multilingual, reliable, and a fast learner across core and technical areas.</div><div class="qarr">View Skills →</div></div>
+    <div class="quick-card card tilt-card" onclick="go('contact')"><div class="qicon">✉</div><div class="qtitle">Contact</div><div class="qdesc">Ready to contribute — reach out via phone or email today.</div><div class="qarr">Get in Touch →</div></div>
+  </div>
+  <footer><span class="f-copy">© 2025 Muhammad Usman Rasuli</span><span class="f-logo">MUR</span><span class="f-copy">Louisville, KY, USA</span></footer>
+</div>
+
+<!-- ═══ PROFILE ═══ -->
+<div class="page" id="p-profile">
+  <div class="page-hero"><p class="eyebrow" style="margin-bottom:14px">About Me</p><h1 class="display">My <em>Profile</em></h1></div>
+  <hr class="gold-rule">
+  <div class="profile-layout">
+    <div class="ptext">
+      <p>I am a dedicated high school student known for my reliability, strong work ethic, and ability to learn quickly. I enjoy helping others and can follow instructions accurately to complete tasks efficiently.</p>
+      <p>I'm comfortable working with people from diverse backgrounds and take pride in my ability to communicate clearly and patiently — whether helping classmates with schoolwork or collaborating in a team environment.</p>
+      <p>My goal is to contribute positively to a workplace while developing professional skills and gaining valuable real-world experience. I approach every task with discipline and genuine commitment.</p>
+      <div class="quote-block"><p>I believe that hard work, consistency, and a willingness to learn are the keys to success in any endeavor.</p><cite>— Muhammad Usman Rasuli</cite></div>
+    </div>
+    <div>
+      <div class="info-card card tilt-card">
+        <div class="monogram">MUR</div>
+        <div class="info-row"><span class="info-label">Full Name</span><span class="info-val">Muhammad Usman Rasuli</span></div>
+        <div class="info-row"><span class="info-label">Location</span><span class="info-val">Louisville, KY, USA</span></div>
+        <div class="info-row"><span class="info-label">Phone</span><span class="info-val">502-389-0653</span></div>
+        <div class="info-row"><span class="info-label">Email</span><span class="info-val">Usmanrasuli65@gmail.com</span></div>
+        <div class="info-row"><span class="info-label">Status</span><span class="info-val" style="color:var(--gold)">Open to Part-Time Work</span></div>
+        <div class="info-row"><span class="info-label">Languages</span><span class="info-val">English, Turkmen, Turkish, Dari</span></div>
+        <div style="margin-top:22px;display:flex;gap:9px;flex-wrap:wrap;">
+          <button onclick="go('contact')" class="btn btn-gold" style="flex:1;justify-content:center;">Contact</button>
+          <button onclick="go('availability')" class="btn btn-ghost" style="flex:1;justify-content:center;">Availability</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <hr class="gold-rule">
+  <section style="padding:clamp(40px,6vw,68px) 5vw clamp(50px,7vw,76px);">
+    <p class="eyebrow" style="margin-bottom:11px">What I Stand For</p>
+    <h2 class="display" style="font-size:clamp(1.85rem,4.2vw,3.6rem);margin-bottom:0">Core <em>Values</em></h2>
+    <div class="values-grid">
+      <div class="val-card card tilt-card"><div class="val-icon">🤝</div><div class="val-title">Reliability</div><div class="val-text">I show up consistently and follow through on every commitment, no matter the size of the task.</div></div>
+      <div class="val-card card tilt-card"><div class="val-icon">📈</div><div class="val-title">Growth</div><div class="val-text">I embrace every opportunity to learn and improve, treating challenges as chances to grow.</div></div>
+      <div class="val-card card tilt-card"><div class="val-icon">💬</div><div class="val-title">Communication</div><div class="val-text">Clear, patient, and respectful communication is at the heart of everything I do.</div></div>
+      <div class="val-card card tilt-card"><div class="val-icon">🌍</div><div class="val-title">Diversity</div><div class="val-text">Having lived across cultures, I connect naturally with people of all backgrounds.</div></div>
+    </div>
+  </section>
+  <footer><span class="f-copy">© 2025 Muhammad Usman Rasuli</span><span class="f-logo">MUR</span><span class="f-copy">Louisville, KY, USA</span></footer>
+</div>
+
+<!-- ═══ EDUCATION ═══ -->
+<div class="page" id="p-education">
+  <div class="page-hero"><p class="eyebrow" style="margin-bottom:14px">My Journey</p><h1 class="display">Education &amp; <em>Experience</em></h1></div>
+  <hr class="gold-rule">
+  <section style="padding:clamp(40px,6vw,68px) 5vw;">
+    <p class="eyebrow" style="margin-bottom:9px">Timeline</p>
+    <div class="timeline">
+      <div class="tl-item"><div class="tl-dot"></div><p class="tl-year">2023 – Present</p>
+        <div class="tl-card card"><p class="tl-cat">Volunteer Experience</p><h2 class="tl-title">Student Support Volunteer</h2><p class="tl-meta">Louisville, KY &nbsp;|&nbsp; 2023 – Present</p><p class="tl-desc">Volunteering to assist fellow students with academic work, particularly those with limited English proficiency — making a real difference for newcomers adjusting to American education.</p>
+          <ul class="tl-bullets"><li>Assisted students with limited English in understanding class material</li><li>Helped classmates complete homework and school assignments</li><li>Communicated concepts clearly and patiently across language barriers</li><li>Demonstrated responsibility and consistency in daily school activities</li></ul>
+        </div>
+      </div>
+      <div class="tl-item"><div class="tl-dot"></div><p class="tl-year">2022 – 2028</p>
+        <div class="tl-card card"><p class="tl-cat">Academic</p><h2 class="tl-title">Newcomer Academy</h2><p class="tl-meta">Louisville, KY &nbsp;|&nbsp; Expected Graduation: 2028</p><p class="tl-desc">Currently entering 11th grade with a focus on academic excellence and developing practical skills for future employment.</p>
+          <ul class="tl-bullets"><li>Maintaining strong attendance record</li><li>Active participation in school activities</li><li>Pursuing academic excellence in a new language environment</li></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+  <hr class="gold-rule">
+  <div style="margin:0 5vw clamp(40px,5.5vw,60px);">
+    <div class="card" style="padding:clamp(24px,3.8vw,42px);display:flex;align-items:center;gap:clamp(16px,2.8vw,36px);flex-wrap:wrap;">
+      <div style="font-size:clamp(2rem,4.5vw,3.2rem);flex-shrink:0;">🌟</div>
+      <div><h3 style="font-family:'Cormorant Garamond',serif;font-size:clamp(1.2rem,2.5vw,1.8rem);font-weight:300;margin-bottom:6px;">What Sets Me Apart</h3><p style="font-size:.74rem;color:var(--cream-dim);line-height:1.75;">As a multilingual newcomer who adapted quickly to an entirely new educational system, I bring exceptional resilience, a unique perspective, and a genuine drive to succeed.</p></div>
+    </div>
+  </div>
+  <footer><span class="f-copy">© 2025 Muhammad Usman Rasuli</span><span class="f-logo">MUR</span><span class="f-copy">Louisville, KY, USA</span></footer>
+</div>
+
+<!-- ═══ SKILLS ═══ -->
+<div class="page" id="p-skills">
+  <div class="page-hero"><p class="eyebrow" style="margin-bottom:14px">What I Bring</p><h1 class="display">Skills &amp; <em>Languages</em></h1></div>
+  <hr class="gold-rule">
+  <section style="padding:clamp(40px,6vw,68px) 5vw;">
+    <p class="eyebrow" style="margin-bottom:9px">Core Strengths</p>
+    <div class="core-grid">
+      <div class="core-chip card"><div class="chip-icon">⚡</div><span class="chip-label">Fast Learner</span></div>
+      <div class="core-chip card"><div class="chip-icon">⏰</div><span class="chip-label">Reliable</span></div>
+      <div class="core-chip card"><div class="chip-icon">💬</div><span class="chip-label">Communication</span></div>
+      <div class="core-chip card"><div class="chip-icon">🤝</div><span class="chip-label">Teamwork</span></div>
+      <div class="core-chip card"><div class="chip-icon">📋</div><span class="chip-label">Instructions</span></div>
+      <div class="core-chip card"><div class="chip-icon">🎯</div><span class="chip-label">Helping Others</span></div>
+      <div class="core-chip card"><div class="chip-icon">🔒</div><span class="chip-label">Dependable</span></div>
+      <div class="core-chip card"><div class="chip-icon">🔄</div><span class="chip-label">Consistent</span></div>
+    </div>
+  </section>
+  <hr class="gold-rule">
+  <section style="padding:clamp(40px,6vw,68px) 5vw;">
+    <div class="bars-section">
+      <div class="bars-col"><h3>Core <em>Proficiency</em></h3>
+        <div class="sbar-row"><div class="sbar-header"><span>Reliability</span><span>95%</span></div><div class="sbar-track"><div class="sbar-fill" style="width:95%"></div></div></div>
+        <div class="sbar-row"><div class="sbar-header"><span>Learning Agility</span><span>92%</span></div><div class="sbar-track"><div class="sbar-fill" style="width:92%"></div></div></div>
+        <div class="sbar-row"><div class="sbar-header"><span>Teamwork</span><span>90%</span></div><div class="sbar-track"><div class="sbar-fill" style="width:90%"></div></div></div>
+        <div class="sbar-row"><div class="sbar-header"><span>Communication</span><span>85%</span></div><div class="sbar-track"><div class="sbar-fill" style="width:85%"></div></div></div>
+        <div class="sbar-row"><div class="sbar-header"><span>Following Instructions</span><span>96%</span></div><div class="sbar-track"><div class="sbar-fill" style="width:96%"></div></div></div>
+      </div>
+      <div class="bars-col"><h3>Technical <em>Skills</em></h3>
+        <div class="sbar-row"><div class="sbar-header"><span>Computer Basics</span><span>80%</span></div><div class="sbar-track"><div class="sbar-fill" style="width:80%"></div></div></div>
+        <div class="sbar-row"><div class="sbar-header"><span>Email Communication</span><span>85%</span></div><div class="sbar-track"><div class="sbar-fill" style="width:85%"></div></div></div>
+        <div class="sbar-row"><div class="sbar-header"><span>Document Creation</span><span>78%</span></div><div class="sbar-track"><div class="sbar-fill" style="width:78%"></div></div></div>
+        <div class="sbar-row"><div class="sbar-header"><span>Internet Research</span><span>83%</span></div><div class="sbar-track"><div class="sbar-fill" style="width:83%"></div></div></div>
+        <div class="sbar-row"><div class="sbar-header"><span>Social Media</span><span>82%</span></div><div class="sbar-track"><div class="sbar-fill" style="width:82%"></div></div></div>
+      </div>
+    </div>
+  </section>
+  <hr class="gold-rule">
+  <section style="padding:clamp(40px,6vw,68px) 5vw clamp(50px,7vw,76px);">
+    <p class="eyebrow" style="margin-bottom:9px">Languages</p>
+    <h2 class="display" style="font-size:clamp(1.85rem,4.2vw,3.6rem);margin-bottom:0">I Speak <em>Four</em> Languages</h2>
+    <div class="lang-grid">
+      <div class="lang-card card tilt-card"><div class="lang-flag">🇺🇸</div><div class="lang-name">English</div><div class="lang-badge">Intermediate</div><div class="lang-sub">Conversational &amp; Written</div><div class="lang-dots"><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div></div>
+      <div class="lang-card card tilt-card"><div class="lang-flag">🇹🇲</div><div class="lang-name">Turkmen</div><div class="lang-badge">Native</div><div class="lang-sub">Fluent Speaker</div><div class="lang-dots"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></div></div>
+      <div class="lang-card card tilt-card"><div class="lang-flag">🇹🇷</div><div class="lang-name">Turkish</div><div class="lang-badge">Proficient</div><div class="lang-sub">Highly Proficient</div><div class="lang-dots"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div></div>
+      <div class="lang-card card tilt-card"><div class="lang-flag">🇦🇫</div><div class="lang-name">Dari / Persian</div><div class="lang-badge">Proficient</div><div class="lang-sub">Highly Proficient</div><div class="lang-dots"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div></div>
+    </div>
+  </section>
+  <footer><span class="f-copy">© 2025 Muhammad Usman Rasuli</span><span class="f-logo">MUR</span><span class="f-copy">Louisville, KY, USA</span></footer>
+</div>
+
+<!-- ═══ AVAILABILITY ═══ -->
+<div class="page" id="p-availability">
+  <div class="page-hero"><p class="eyebrow" style="margin-bottom:14px">When I'm Free</p><h1 class="display">My <em>Availability</em></h1><p style="font-size:.78rem;color:var(--cream-dim);line-height:1.8;max-width:480px;margin-top:14px;">As a dedicated student, I'm looking for part-time work that accommodates my school schedule while allowing me to contribute meaningfully to your team.</p></div>
+  <hr class="gold-rule">
+  <section style="padding:clamp(40px,6vw,68px) 5vw;">
+    <p class="eyebrow" style="margin-bottom:9px">Schedule Overview</p>
+    <div class="avail-grid">
+      <div class="avail-card card"><div class="avail-icon">☀️</div><div class="avail-badge">Preferred</div><div class="avail-title">Summer</div><div class="avail-desc">Available full-time during summer break. Maximum hours and full flexibility.</div></div>
+      <div class="avail-card card"><div class="avail-icon">📚</div><div class="avail-badge">Regular</div><div class="avail-title">School Year</div><div class="avail-desc">Available after school hours on weekdays. Consistent afternoon shifts.</div></div>
+      <div class="avail-card card"><div class="avail-icon">📅</div><div class="avail-badge">Available</div><div class="avail-title">Weekends</div><div class="avail-desc">Open to Saturday and Sunday shifts to support your team's needs.</div></div>
+      <div class="avail-card card"><div class="avail-icon">🔄</div><div class="avail-badge">Always</div><div class="avail-title">Flexible</div><div class="avail-desc">Willing to work with your scheduling needs. Happy to discuss any arrangement.</div></div>
+    </div>
+  </section>
+  <hr class="gold-rule">
+  <section style="padding:clamp(40px,6vw,68px) 5vw;">
+    <p class="eyebrow" style="margin-bottom:9px">Weekly Breakdown</p>
+    <h2 class="display" style="font-size:clamp(1.85rem,4.2vw,3.6rem);margin-bottom:0">Typical <em>Week</em></h2>
+    <table class="sched-table">
+      <thead><tr><th>Period</th><th>Morning</th><th>Afternoon</th><th>Evening</th></tr></thead>
+      <tbody>
+        <tr><td>Mon–Fri (School Year)</td><td><span class="dn"></span> School</td><td><span class="dy"></span> After 3 PM</td><td><span class="dy"></span> Available</td></tr>
+        <tr><td>Saturday</td><td><span class="dy"></span> Available</td><td><span class="dy"></span> Available</td><td><span class="dm"></span> Flexible</td></tr>
+        <tr><td>Sunday</td><td><span class="dm"></span> Flexible</td><td><span class="dy"></span> Available</td><td><span class="dm"></span> Flexible</td></tr>
+        <tr><td>Summer (Mon–Fri)</td><td><span class="dy"></span> Available</td><td><span class="dy"></span> Available</td><td><span class="dy"></span> Available</td></tr>
+      </tbody>
+    </table>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;">
+      <span style="font-size:.54rem;color:var(--cream-dim);display:flex;align-items:center;gap:6px;"><span class="dy"></span>Available</span>
+      <span style="font-size:.54rem;color:var(--cream-dim);display:flex;align-items:center;gap:6px;"><span class="dm"></span>Flexible</span>
+      <span style="font-size:.54rem;color:var(--cream-dim);display:flex;align-items:center;gap:6px;"><span class="dn"></span>Unavailable</span>
+    </div>
+  </section>
+  <hr class="gold-rule" style="margin-bottom:clamp(28px,4vw,46px);">
+  <div class="cta-strip card"><h3>Ready to <em>work together?</em></h3><button onclick="go('contact')" class="btn btn-gold">Contact Me Now</button></div>
+  <footer><span class="f-copy">© 2025 Muhammad Usman Rasuli</span><span class="f-logo">MUR</span><span class="f-copy">Louisville, KY, USA</span></footer>
+</div>
+
+<!-- ═══ CONTACT ═══ -->
+<div class="page" id="p-contact">
+  <div class="page-hero"><p class="eyebrow" style="margin-bottom:14px">Let's Talk</p><h1 class="display">Get in <em>Touch</em></h1></div>
+  <hr class="gold-rule">
+  <div class="contact-layout">
+    <div>
+      <p class="contact-intro">I'm excited about the possibility of working with you. Whether you have a question, a job opportunity, or just want to connect — please reach out. I respond promptly and look forward to every conversation.</p>
+      <div class="cinfo-list">
+        <a href="tel:5023890653" class="cinfo-item"><div class="cinfo-icon">📱</div><div><div class="cinfo-label">Phone</div><div class="cinfo-val">502-389-0653</div></div></a>
+        <a href="mailto:Usmanrasuli65@gmail.com" class="cinfo-item"><div class="cinfo-icon">✉️</div><div><div class="cinfo-label">Email</div><div class="cinfo-val">Usmanrasuli65@gmail.com</div></div></a>
+        <div class="cinfo-item" style="cursor:default;"><div class="cinfo-icon">📍</div><div><div class="cinfo-label">Location</div><div class="cinfo-val">Louisville, KY, USA</div></div></div>
+        <div class="cinfo-item" style="cursor:default;"><div class="cinfo-icon">⏱️</div><div><div class="cinfo-label">Response Time</div><div class="cinfo-val">Within 24 hours</div></div></div>
+      </div>
+    </div>
+    <div class="contact-form card">
+      <h2 class="form-title">Send a <em>Message</em></h2>
+      <div class="form-row">
+        <div class="form-group"><label>First Name</label><input id="cf-fn" type="text" placeholder="Jane"></div>
+        <div class="form-group"><label>Last Name</label><input id="cf-ln" type="text" placeholder="Smith"></div>
+      </div>
+      <div class="form-group"><label>Email</label><input id="cf-em" type="email" placeholder="jane@company.com"></div>
+      <div class="form-group"><label>Subject</label><select id="cf-su"><option value="" disabled selected>Select a subject…</option><option>Job Opportunity</option><option>Part-Time Position</option><option>Volunteer Inquiry</option><option>General Question</option><option>Other</option></select></div>
+      <div class="form-group"><label>Message</label><textarea id="cf-ms" placeholder="Tell me about the opportunity…"></textarea></div>
+      <button class="btn btn-gold form-submit" id="cf-btn" onclick="sendForm()"><span>Send Message</span><span>→</span></button>
+      <div class="form-success" id="cf-ok"><p>✦ &nbsp; Thank you! I'll be in touch within 24 hours.</p></div>
+    </div>
+  </div>
+  <footer><span class="f-copy">© 2025 Muhammad Usman Rasuli</span><span class="f-logo">MUR</span><span class="f-copy">Louisville, KY, USA</span></footer>
+</div>
+
+</main>
+
+<script>
+// ════════════════════════════════════════════
+//  TRUE 3D SCENE — Three.js
+// ════════════════════════════════════════════
+(function(){
+  const canvas = document.getElementById('three-canvas');
+  const W = ()=>window.innerWidth, H = ()=>window.innerHeight;
+
+  // RENDERER
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setSize(W(), H());
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0x000000, 0);
+
+  // SCENE + CAMERA
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, W()/H(), 0.1, 2000);
+  camera.position.set(0, 0, 120);
+
+  // RESIZE
+  window.addEventListener('resize', ()=>{
+    renderer.setSize(W(), H());
+    camera.aspect = W()/H();
+    camera.updateProjectionMatrix();
+  });
+
+  // GOLD MATERIAL
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xc9a84c,
+    metalness: 0.95,
+    roughness: 0.12,
+    emissive: 0x3a2800,
+    emissiveIntensity: 0.3,
+  });
+  const goldWire = new THREE.MeshBasicMaterial({
+    color: 0xc9a84c,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.12,
+  });
+  const goldDimMat = new THREE.MeshStandardMaterial({
+    color: 0x8a6a1e,
+    metalness: 0.9,
+    roughness: 0.2,
+    transparent: true,
+    opacity: 0.55,
+  });
+
+  // LIGHTS
+  const ambient = new THREE.AmbientLight(0xffffff, 0.3);
+  scene.add(ambient);
+
+  const pointA = new THREE.PointLight(0xc9a84c, 2.5, 400);
+  pointA.position.set(80, 80, 80);
+  scene.add(pointA);
+
+  const pointB = new THREE.PointLight(0x8a4f00, 1.8, 300);
+  pointB.position.set(-80, -50, 60);
+  scene.add(pointB);
+
+  const dirLight = new THREE.DirectionalLight(0xffe8a0, 1.2);
+  dirLight.position.set(50, 100, 50);
+  scene.add(dirLight);
+
+  // ── FLOATING GEOMETRIC SHAPES ──────────────────────
+  const shapes = [];
+
+  function addShape(geo, mat, x, y, z, sx=1, sy=1, sz=1){
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    mesh.scale.set(sx, sy, sz);
+    mesh.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, Math.random()*Math.PI);
+    scene.add(mesh);
+    shapes.push({
+      mesh,
+      rotSpeed: new THREE.Vector3(
+        (Math.random()-.5)*.006,
+        (Math.random()-.5)*.008,
+        (Math.random()-.5)*.004
+      ),
+      floatSpeed: Math.random()*.0012+.0005,
+      floatAmp: Math.random()*6+3,
+      floatOffset: Math.random()*Math.PI*2,
+    });
+    return mesh;
+  }
+
+  // Large central toroid (ring)
+  const torusGeo = new THREE.TorusGeometry(22, 2.2, 24, 80);
+  addShape(torusGeo, goldMat, 0, 0, -60);
+
+  // Icosahedron
+  const icoGeo = new THREE.IcosahedronGeometry(12, 0);
+  addShape(icoGeo, goldMat, -90, 40, -100, 1,1,1);
+
+  // Icosahedron wireframe
+  const icoWGeo = new THREE.IcosahedronGeometry(14, 0);
+  addShape(icoWGeo, goldWire, -90, 40, -100, 1,1,1);
+
+  // Octahedron
+  const octGeo = new THREE.OctahedronGeometry(9, 0);
+  addShape(octGeo, goldMat, 95, -35, -80);
+
+  // Small octahedron wireframe
+  const octWGeo = new THREE.OctahedronGeometry(11, 0);
+  addShape(octWGeo, goldWire, 95, -35, -80);
+
+  // Tetrahedron
+  const tetGeo = new THREE.TetrahedronGeometry(8, 0);
+  addShape(tetGeo, goldMat, 60, 60, -90);
+
+  // Dodecahedron
+  const dodGeo = new THREE.DodecahedronGeometry(7, 0);
+  addShape(dodGeo, goldDimMat, -60, -55, -110);
+
+  // Second torus (tilted)
+  const torus2Geo = new THREE.TorusGeometry(14, 1.2, 16, 60);
+  addShape(torus2Geo, goldDimMat, 40, -70, -120);
+
+  // Tiny scattered spheres
+  for(let i=0; i<18; i++){
+    const r = Math.random()*2+0.6;
+    const sGeo = new THREE.SphereGeometry(r, 8, 8);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xc9a84c,
+      metalness:.95, roughness:.1,
+      emissive:0x2a1800, emissiveIntensity:.4,
+      transparent:true, opacity: Math.random()*.5+.3
+    });
+    addShape(sGeo, mat,
+      (Math.random()-.5)*240,
+      (Math.random()-.5)*200,
+      (Math.random()-.5)*120 - 60
+    );
+  }
+
+  // ── PARTICLE FIELD ─────────────────────────────────
+  const particleCount = 600;
+  const pPositions = new Float32Array(particleCount*3);
+  const pColors    = new Float32Array(particleCount*3);
+  for(let i=0; i<particleCount; i++){
+    pPositions[i*3]   = (Math.random()-.5)*600;
+    pPositions[i*3+1] = (Math.random()-.5)*500;
+    pPositions[i*3+2] = (Math.random()-.5)*300 - 80;
+    const br = Math.random()*.5+.4;
+    pColors[i*3]   = br*.78;   // R (gold-ish)
+    pColors[i*3+1] = br*.54;   // G
+    pColors[i*3+2] = br*.18;   // B
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+  pGeo.setAttribute('color',    new THREE.BufferAttribute(pColors, 3));
+  const pMat = new THREE.PointsMaterial({
+    size: 1.1,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.75,
+    sizeAttenuation: true,
+  });
+  const particles = new THREE.Points(pGeo, pMat);
+  scene.add(particles);
+
+  // ── CONNECTING LINES (3D graph) ─────────────────────
+  const linePositions = [];
+  for(let i=0; i<35; i++){
+    const x1=(Math.random()-.5)*300,y1=(Math.random()-.5)*260,z1=(Math.random()-.5)*200-80;
+    const x2=x1+(Math.random()-.5)*120,y2=y1+(Math.random()-.5)*100,z2=z1+(Math.random()-.5)*80;
+    linePositions.push(x1,y1,z1, x2,y2,z2);
+  }
+  const lineGeo = new THREE.BufferGeometry();
+  lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(linePositions),3));
+  const lineMat = new THREE.LineBasicMaterial({color:0xc9a84c, transparent:true, opacity:.07});
+  const lines = new THREE.LineSegments(lineGeo, lineMat);
+  scene.add(lines);
+
+  // ── ANIMATION LOOP ─────────────────────────────────
+  let t = 0;
+  function animate(){
+    requestAnimationFrame(animate);
+    t += 0.01;
+
+    // Rotate scene group slowly
+    shapes.forEach(s=>{
+      s.mesh.rotation.x += s.rotSpeed.x;
+      s.mesh.rotation.y += s.rotSpeed.y;
+      s.mesh.rotation.z += s.rotSpeed.z;
+      s.mesh.position.y += Math.sin(t*s.floatSpeed*60 + s.floatOffset)*s.floatAmp*.003;
+    });
+
+    // Particles drift
+    particles.rotation.y += .00025;
+    particles.rotation.x += .00010;
+
+    // Lines slow drift
+    lines.rotation.y += .0003;
+
+    // Animate lights
+    pointA.position.x = Math.sin(t*.4)*100;
+    pointA.position.y = Math.cos(t*.3)*80;
+    pointB.position.x = Math.cos(t*.35)*90;
+    pointB.position.y = Math.sin(t*.28)*70;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// ════════════════════════════════════════════
+//  3D CARD TILT (CSS transform-style, no mouse-tracking, hover only)
+// ════════════════════════════════════════════
+document.querySelectorAll('.tilt-card').forEach(card=>{
+  card.addEventListener('mouseenter', e=>{
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left)/r.width - .5;
+    const y = (e.clientY - r.top)/r.height - .5;
+    card.style.transform = `perspective(800px) rotateY(${x*14}deg) rotateX(${-y*8}deg) translateZ(10px)`;
+  });
+  card.addEventListener('mousemove', e=>{
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left)/r.width - .5;
+    const y = (e.clientY - r.top)/r.height - .5;
+    card.style.transform = `perspective(800px) rotateY(${x*14}deg) rotateX(${-y*8}deg) translateZ(10px)`;
+  });
+  card.addEventListener('mouseleave', ()=>{
+    card.style.transform = '';
+  });
+});
+
+// ════════════════════════════════════════════
+//  PAGE ROUTER
+// ════════════════════════════════════════════
+function go(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('p-'+page).classList.add('active');
+  document.querySelectorAll('.nav-links a').forEach(a=>{
+    a.classList.toggle('active', a.getAttribute('data-p')===page);
+  });
+  document.querySelectorAll('.mob-menu a').forEach(a=>{
+    a.classList.toggle('active', a.getAttribute('onclick')===`go('${page}')`);
+  });
+  document.getElementById('hbg').classList.remove('open');
+  document.getElementById('mobMenu').classList.remove('open');
+  window.scrollTo(0,0);
+  if(page==='skills') setTimeout(()=>{
+    document.querySelectorAll('#p-skills .sbar-fill').forEach((b,i)=>{
+      setTimeout(()=>b.classList.add('grow'), i*80);
+    });
+  },350);
+  // re-apply tilt to new page cards
+  document.querySelectorAll('#p-'+page+' .tilt-card').forEach(card=>{
+    card.addEventListener('mouseenter',e=>tilt(card,e));
+    card.addEventListener('mousemove',e=>tilt(card,e));
+    card.addEventListener('mouseleave',()=>{ card.style.transform=''; });
+  });
+}
+function tilt(card,e){
+  const r=card.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width-.5;
+  const y=(e.clientY-r.top)/r.height-.5;
+  card.style.transform=`perspective(800px) rotateY(${x*14}deg) rotateX(${-y*8}deg) translateZ(10px)`;
+}
+
+// Hamburger
+document.getElementById('hbg').addEventListener('click',()=>{
+  document.getElementById('hbg').classList.toggle('open');
+  document.getElementById('mobMenu').classList.toggle('open');
+});
+
+// Contact form
+function sendForm(){
+  const fn=document.getElementById('cf-fn').value.trim();
+  const em=document.getElementById('cf-em').value.trim();
+  const ms=document.getElementById('cf-ms').value.trim();
+  const btn=document.getElementById('cf-btn');
+  if(!fn||!em||!ms){ btn.textContent='Please fill required fields'; setTimeout(()=>{btn.innerHTML='<span>Send Message</span><span>→</span>';},2000); return; }
+  btn.innerHTML='<span>Sending…</span>'; btn.disabled=true;
+  setTimeout(()=>{ document.getElementById('cf-ok').classList.add('show'); btn.style.display='none'; ['cf-fn','cf-ln','cf-em','cf-ms'].forEach(id=>document.getElementById(id).value=''); document.getElementById('cf-su').selectedIndex=0; },1000);
+}
+
+// Set home active
+document.querySelector('.nav-links a').classList.add('active');
+</script>
+</body>
+</html>
